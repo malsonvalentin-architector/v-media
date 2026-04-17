@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  ::selection {
+    background: #c9a96e;
+    color: #0a0a0d;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-ink-900 border border-ink-800 rounded-lg;
+  }
+
+  .card-hover {
+    @apply transition-colors hover:border-ink-700;
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors;
+  }
+
+  .btn-primary {
+    @apply btn bg-viled-gold text-ink-950 hover:bg-viled-gold/90;
+  }
+
+  .btn-ghost {
+    @apply btn text-ink-300 hover:bg-ink-800 hover:text-ink-100;
+  }
+
+  .btn-danger {
+    @apply btn bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20;
+  }
+
+  .btn-success {
+    @apply btn bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider;
+  }
+
+  .kbd {
+    @apply px-1.5 py-0.5 rounded border border-ink-700 bg-ink-900 text-[10px] font-mono text-ink-400;
+  }
+
+  .serif {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3a42 transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #3a3a42;
+    border-radius: 3px;
+  }
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(216, 116, 102, 0.4); }
+  70% { box-shadow: 0 0 0 8px rgba(216, 116, 102, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(216, 116, 102, 0); }
+}
+
+.pulse-critical {
+  animation: pulse-ring 2s infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn 200ms ease-out;
+}
