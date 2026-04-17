@@ -1,6 +1,8 @@
 # Viled Media Hub — Internal Workspace
 
-Internal AI-powered editorial operating system for Viled Media, visualized as 7 working screens.
+Internal AI-powered editorial operating system for Viled Media, visualized as 7 working screens with realistic Week 16 (13–17 April 2026) operational data.
+
+> **Live dev preview** runs on port `3000`. Use `npm run dev` for local, `npm run build && npm run preview` for production-style preview.
 
 ## Screens
 
