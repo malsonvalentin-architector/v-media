@@ -15,6 +15,34 @@
 const DEFAULT_MODE = import.meta.env.VITE_AI_MODE || 'demo';
 let currentMode = (typeof localStorage !== 'undefined' && localStorage.getItem('viled.ai.mode')) || DEFAULT_MODE;
 
+/**
+ * Health check — asks the server if /api/* is live and the API key is present.
+ * Returns { available: bool, reason: string, detail: obj }.
+ * Never throws.
+ */
+export async function checkAiHealth() {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch('/api/health', { signal: controller.signal });
+    clearTimeout(timeout);
+    if (!res.ok) {
+      return { available: false, reason: 'functions_not_running', detail: { status: res.status } };
+    }
+    const data = await res.json();
+    if (data.anthropic_key !== 'present') {
+      return { available: false, reason: 'no_api_key', detail: data };
+    }
+    return { available: true, reason: 'ok', detail: data };
+  } catch (e) {
+    // /api/health doesn't exist at all → we're running in plain Vite dev
+    if (e.name === 'AbortError') {
+      return { available: false, reason: 'timeout', detail: {} };
+    }
+    return { available: false, reason: 'no_functions_layer', detail: { error: e.message } };
+  }
+}
+
 export function getAiMode() { return currentMode; }
 export function setAiMode(mode) {
   currentMode = mode === 'real' ? 'real' : 'demo';

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Icon, UrgencyBadge, LayerBadge } from '../components/ui';
 import {
   ingestRawItem, generateDraftsForChannel, routeChannels,
-  getAiMode, setAiModeWithNotify, onAiModeChange,
+  getAiMode, setAiModeWithNotify, onAiModeChange, checkAiHealth,
 } from '../lib/ai';
 
 /**
@@ -634,12 +634,19 @@ function Stat({ label, value, accent = 'text-ink-100' }) {
   );
 }
 
-// ───────── AI Mode Toggle ─────────
+// ───────── AI Mode Toggle (with health check) ─────────
 
 function AiModeToggle() {
   const [mode, setMode] = useState(getAiMode());
+  const [health, setHealth] = useState({ checking: true });
 
   useEffect(() => onAiModeChange(setMode), []);
+
+  useEffect(() => {
+    let mounted = true;
+    checkAiHealth().then(h => mounted && setHealth({ checking: false, ...h }));
+    return () => { mounted = false; };
+  }, []);
 
   const toggle = () => {
     const next = mode === 'real' ? 'demo' : 'real';
@@ -647,23 +654,55 @@ function AiModeToggle() {
   };
 
   const isReal = mode === 'real';
+  const canGoReal = health.available;
+  const dotColor = health.checking ? 'bg-ink-500' :
+    isReal && canGoReal ? 'bg-emerald-400' :
+    isReal && !canGoReal ? 'bg-red-400' :
+    'bg-ink-500';
+
+  const tooltip = health.checking
+    ? 'Checking AI health…'
+    : isReal
+      ? (canGoReal
+          ? 'Calling Claude Sonnet 4.5 via Cloudflare Functions. Click to switch to demo.'
+          : `Real mode selected but AI is not available (${health.reason}). Requests will fall back to demo. Click to switch.`)
+      : 'Using local simulation. Click to try real Claude.';
 
   return (
-    <button
-      onClick={toggle}
-      title={isReal ? 'Calling Claude Sonnet 4.5 via Cloudflare Functions. Click to switch to demo.'
-                   : 'Using local simulation. Click to switch to real Claude.'}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs transition-colors ${
-        isReal
-          ? 'bg-viled-gold/10 border-viled-gold/40 text-viled-gold hover:bg-viled-gold/20'
-          : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
-      }`}
-    >
-      <Icon.Sparkle className="w-3.5 h-3.5" />
-      <span className="font-medium">
-        {isReal ? 'Real Claude' : 'Demo mode'}
-      </span>
-      <span className={`w-1.5 h-1.5 rounded-full ${isReal ? 'bg-emerald-400' : 'bg-ink-500'}`} />
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={toggle}
+        title={tooltip}
+        className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs transition-colors ${
+          isReal
+            ? (canGoReal
+                ? 'bg-viled-gold/10 border-viled-gold/40 text-viled-gold hover:bg-viled-gold/20'
+                : 'bg-red-500/10 border-red-500/40 text-red-300 hover:bg-red-500/20')
+            : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
+        }`}
+      >
+        <Icon.Sparkle className="w-3.5 h-3.5" />
+        <span className="font-medium">
+          {isReal ? 'Real Claude' : 'Demo mode'}
+        </span>
+        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+      </button>
+      {isReal && !canGoReal && !health.checking && (
+        <HealthHint reason={health.reason} />
+      )}
+    </div>
+  );
+}
+
+function HealthHint({ reason }) {
+  const hints = {
+    no_functions_layer: { label: 'Run ./go.sh real', color: 'text-amber-400' },
+    no_api_key:         { label: 'API key missing',  color: 'text-red-400' },
+    functions_not_running: { label: 'Functions down', color: 'text-red-400' },
+    timeout:            { label: 'Timeout',           color: 'text-amber-400' },
+  };
+  const h = hints[reason] || { label: reason, color: 'text-ink-400' };
+  return (
+    <span className={`text-[10px] ${h.color} mono`}>⚠ {h.label}</span>
   );
 }

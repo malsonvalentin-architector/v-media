@@ -53,14 +53,28 @@ the right channels, and generates ready-to-approve drafts.
 
 ---
 
-## ⚡ Run locally (or in Codespaces)
+## ⚡ Run — one command
 
 ```bash
-npm install
-npm run dev      # http://localhost:3000
+./go.sh
 ```
 
-In **GitHub Codespaces** everything is automated via `.devcontainer/devcontainer.json` — just click *Code → Create codespace*.
+That's it. The script:
+- detects if `ANTHROPIC_API_KEY` is set → picks demo or real mode automatically
+- kills any stale processes on ports 3000, 3001, 8788
+- installs dependencies if needed
+- builds the bundle for real mode
+- starts the right server and tells you which port to open
+
+Other commands:
+```bash
+./go.sh demo     # force demo mode (Vite dev :3000)
+./go.sh real     # force real mode (Wrangler + Claude :8788)
+./go.sh stop     # stop everything
+./go.sh status   # what's running, is the key set
+```
+
+In **GitHub Codespaces** the `.devcontainer` config runs `./go.sh` automatically when the Codespace attaches.
 
 ---
 

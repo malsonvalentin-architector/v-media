@@ -4,16 +4,20 @@
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-  "forwardPorts": [3000],
+  "forwardPorts": [3000, 8788],
   "portsAttributes": {
     "3000": {
-      "label": "Viled Hub (Vite dev)",
+      "label": "Viled Hub — demo",
+      "onAutoForward": "notify"
+    },
+    "8788": {
+      "label": "Viled Hub — real AI",
       "onAutoForward": "openPreview"
     }
   },
-  "postCreateCommand": "npm install",
+  "postCreateCommand": "npm install && chmod +x go.sh",
   "postAttachCommand": {
-    "server": "npm run dev"
+    "server": "./go.sh"
   },
   "customizations": {
     "vscode": {
