@@ -66,20 +66,33 @@ In **GitHub Codespaces** everything is automated via `.devcontainer/devcontainer
 
 ## 🤖 AI modes
 
-The Intake screen works in two modes:
+The Intake screen has a live **Demo / Real Claude** toggle in the header.
+Choice is persisted in localStorage.
 
 ### Demo mode (default)
-Fully functional with **realistic local simulation**. No API key needed. Good for UI review and stakeholder demos.
+Fully functional with **realistic local simulation**. No API key needed.
+Good for UI review and stakeholder demos.
 
-### Real mode
-Wire up Claude Sonnet 4.5 via Cloudflare Functions:
+### Real mode — three ways to run
 
-1. Deploy to Cloudflare Pages (see below).
-2. Set secret:
-   ```bash
-   npm run cf:secret        # prompts for ANTHROPIC_API_KEY
-   ```
-3. In `.env` set `VITE_AI_MODE=real` (or set it in CF Pages env vars).
+**① Local (Codespaces), with Cloudflare Functions simulated by Wrangler:**
+```bash
+# ANTHROPIC_API_KEY must be exported (Codespaces Secret is auto-exported)
+npm run ai:dev
+# serves on :8788 with both the Vite build and /api/ai/* live
+```
+
+**② Production (Cloudflare Pages):**
+```bash
+npx wrangler login
+npm run cf:deploy           # first deploy creates the project
+npm run cf:secret           # sets ANTHROPIC_API_KEY as a Pages secret
+```
+Then set `VITE_AI_MODE=real` in CF Pages → Settings → Env vars (or use the UI toggle).
+
+**③ Graceful fallback:** if the Real endpoint fails (bad key, network, timeout),
+the UI silently falls back to Demo and marks the result with a `DEMO · FALLBACK` badge —
+it never breaks mid-flow.
 
 AI endpoints live in `functions/api/ai/*.js` and are automatically picked up by Cloudflare Pages Functions.
 

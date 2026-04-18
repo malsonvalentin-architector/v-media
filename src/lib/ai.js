@@ -3,15 +3,35 @@
  *
  * Two modes:
  *   1. DEMO MODE (default) — realistic simulation. Works offline,
- *      no API key needed. Used for the internal preview.
+ *      no API key needed.
  *   2. REAL MODE — calls `/api/ai/*` endpoints backed by Claude
- *      Sonnet 4.5 (wired up in Cloudflare Functions, step C).
+ *      Sonnet 4.5 (via Cloudflare Pages Functions).
  *
- * Switch by setting VITE_AI_MODE=real in .env when an API key is
- * configured. Until then, the hub behaves as if AI is already wired.
+ * Mode can be changed at runtime via setAiMode() — UI has a toggle.
+ * If REAL mode fails (missing key / 503 / network), we gracefully
+ * fall back to DEMO for that single request, so the UI never breaks.
  */
 
-const MODE = import.meta.env.VITE_AI_MODE || 'demo';
+const DEFAULT_MODE = import.meta.env.VITE_AI_MODE || 'demo';
+let currentMode = (typeof localStorage !== 'undefined' && localStorage.getItem('viled.ai.mode')) || DEFAULT_MODE;
+
+export function getAiMode() { return currentMode; }
+export function setAiMode(mode) {
+  currentMode = mode === 'real' ? 'real' : 'demo';
+  try { localStorage.setItem('viled.ai.mode', currentMode); } catch {}
+  return currentMode;
+}
+
+// Listeners so UI can re-render on mode change
+const listeners = new Set();
+export function onAiModeChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+function notify() { listeners.forEach(fn => { try { fn(currentMode); } catch {} }); }
+const _setMode = setAiMode;
+// eslint-disable-next-line no-func-assign
+export const setAiModeWithNotify = (mode) => { _setMode(mode); notify(); return currentMode; };
 
 const BRANDS_KNOWN = [
   'Cartier', 'Van Cleef & Arpels', 'Chopard', 'Audemars Piguet',
@@ -31,13 +51,30 @@ const KEYWORD_TO_BRAND = {
 // ───────── Public API ─────────
 
 export async function ingestRawItem(raw) {
-  if (MODE === 'real') return callApi('/api/ai/ingest', { raw: serializeRaw(raw) });
-  return demoIngest(raw);
+  if (currentMode === 'real') {
+    try {
+      const result = await callApi('/api/ai/ingest', { raw: serializeRaw(raw) });
+      return { ...result, _source: 'claude' };
+    } catch (e) {
+      console.warn('[AI] real ingest failed, falling back to demo:', e.message);
+      const demo = demoIngest(raw);
+      return { ...demo, _source: 'demo_fallback', _error: e.message };
+    }
+  }
+  return { ...demoIngest(raw), _source: 'demo' };
 }
 
 export async function generateDraftsForChannel(master, channel, opts = {}) {
-  if (MODE === 'real') return callApi('/api/ai/draft', { master, channel, opts });
-  return demoDraft(master, channel, opts);
+  if (currentMode === 'real') {
+    try {
+      const result = await callApi('/api/ai/draft', { master, channel, opts });
+      return { ...result, _source: 'claude' };
+    } catch (e) {
+      console.warn(`[AI] real draft for ${channel} failed, falling back:`, e.message);
+      return { ...demoDraft(master, channel, opts), _source: 'demo_fallback' };
+    }
+  }
+  return { ...demoDraft(master, channel, opts), _source: 'demo' };
 }
 
 export function routeChannels(master) {
@@ -49,13 +86,32 @@ export function routeChannels(master) {
 // ───────── Real-mode HTTP call ─────────
 
 async function callApi(path, body) {
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(`AI API failed: ${res.status}`);
-  return res.json();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000); // 30s timeout for Claude
+
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    if (res.status === 503) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'API key not configured');
+    }
+    if (!res.ok) {
+      const err = await res.text().catch(() => '');
+      throw new Error(`API ${res.status}: ${err.slice(0, 140)}`);
+    }
+    return res.json();
+  } catch (e) {
+    clearTimeout(timeout);
+    if (e.name === 'AbortError') throw new Error('Request timed out (>30s)');
+    throw e;
+  }
 }
 
 function serializeRaw(raw) {

@@ -1,6 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Icon, UrgencyBadge, LayerBadge } from '../components/ui';
-import { ingestRawItem, generateDraftsForChannel, routeChannels } from '../lib/ai';
+import {
+  ingestRawItem, generateDraftsForChannel, routeChannels,
+  getAiMode, setAiModeWithNotify, onAiModeChange,
+} from '../lib/ai';
 
 /**
  * INTAKE — the front door of Viled Hub.
@@ -387,9 +390,12 @@ function IngestionPanel({ item, onAccept, onRegenerate }) {
 
       {/* Actions */}
       <div className="border-t border-ink-800 px-5 py-3 flex items-center justify-between">
-        <div className="text-[10px] text-ink-500 mono">
-          Ingested by AI · confidence {m.ai_confidence}%
-          {m.requires_review && <span className="ml-2 text-amber-400">· needs human review</span>}
+        <div className="text-[10px] text-ink-500 mono flex items-center gap-2 flex-wrap">
+          <SourceBadge source={m._source} />
+          <span>·</span>
+          <span>confidence {m.ai_confidence ?? '—'}%</span>
+          {m.requires_review && <span className="text-amber-400">· needs human review</span>}
+          {m._error && <span className="text-red-400" title={m._error}>· fallback triggered</span>}
         </div>
         <div className="flex gap-2">
           <button
@@ -417,6 +423,19 @@ function IngestionPanel({ item, onAccept, onRegenerate }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function SourceBadge({ source }) {
+  const cfg = {
+    claude:         { label: 'CLAUDE · REAL',    cls: 'bg-viled-gold/20 text-viled-gold border-viled-gold/30' },
+    demo:           { label: 'DEMO · LOCAL',     cls: 'bg-ink-800 text-ink-400 border-ink-700' },
+    demo_fallback:  { label: 'DEMO · FALLBACK',  cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+  }[source] || { label: 'AI', cls: 'bg-ink-800 text-ink-400 border-ink-700' };
+  return (
+    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px] tracking-wider ${cfg.cls}`}>
+      {cfg.label}
+    </span>
   );
 }
 
@@ -550,7 +569,8 @@ export default function Intake() {
               routes to channels, and generates ready-to-approve drafts.
             </p>
           </div>
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex items-center gap-5 text-xs">
+            <AiModeToggle />
             <Stat label="Total" value={stats.total} />
             <Stat label="Raw" value={stats.raw} accent="text-ink-300" />
             <Stat label="Ready" value={stats.review} accent="text-amber-400" />
@@ -611,5 +631,39 @@ function Stat({ label, value, accent = 'text-ink-100' }) {
       <div className={`serif text-xl leading-none ${accent}`}>{value}</div>
       <div className="text-[10px] uppercase tracking-wider text-ink-500 mt-0.5">{label}</div>
     </div>
+  );
+}
+
+// ───────── AI Mode Toggle ─────────
+
+function AiModeToggle() {
+  const [mode, setMode] = useState(getAiMode());
+
+  useEffect(() => onAiModeChange(setMode), []);
+
+  const toggle = () => {
+    const next = mode === 'real' ? 'demo' : 'real';
+    setAiModeWithNotify(next);
+  };
+
+  const isReal = mode === 'real';
+
+  return (
+    <button
+      onClick={toggle}
+      title={isReal ? 'Calling Claude Sonnet 4.5 via Cloudflare Functions. Click to switch to demo.'
+                   : 'Using local simulation. Click to switch to real Claude.'}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs transition-colors ${
+        isReal
+          ? 'bg-viled-gold/10 border-viled-gold/40 text-viled-gold hover:bg-viled-gold/20'
+          : 'bg-ink-800 border-ink-700 text-ink-300 hover:bg-ink-700'
+      }`}
+    >
+      <Icon.Sparkle className="w-3.5 h-3.5" />
+      <span className="font-medium">
+        {isReal ? 'Real Claude' : 'Demo mode'}
+      </span>
+      <span className={`w-1.5 h-1.5 rounded-full ${isReal ? 'bg-emerald-400' : 'bg-ink-500'}`} />
+    </button>
   );
 }
