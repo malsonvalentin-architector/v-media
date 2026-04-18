@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { WEEK, PEOPLE } from './data/hub';
 import { Icon, Avatar } from './components/ui';
 import ManagerDashboard from './screens/ManagerDashboard';
+import Intake from './screens/Intake';
 import ViledMediaQueue from './screens/ViledMediaQueue';
 import SMMQueue from './screens/SMMQueue';
 import CRMQueue from './screens/CRMQueue';
@@ -11,6 +12,7 @@ import SourceMap from './screens/SourceMap';
 
 const TABS = [
   { id: 'dashboard', label: 'Manager Dashboard', icon: Icon.Dashboard, sub: 'Leadership view' },
+  { id: 'intake', label: 'Intake', icon: Icon.Intake, sub: 'Drop raw material · AI parse' },
   { id: 'viled', label: 'Viled Media', icon: Icon.Editorial, sub: 'Editorial queue' },
   { id: 'smm', label: 'SMM', icon: Icon.SMM, sub: 'Social queue' },
   { id: 'crm', label: 'CRM', icon: Icon.CRM, sub: 'Client queue' },
@@ -88,6 +90,7 @@ export default function App() {
       <main className="flex-1 min-w-0 overflow-x-auto">
         <div className="fade-in" key={active}>
           {active === 'dashboard' && <ManagerDashboard />}
+          {active === 'intake' && <Intake />}
           {active === 'viled' && <ViledMediaQueue />}
           {active === 'smm' && <SMMQueue />}
           {active === 'crm' && <CRMQueue />}
