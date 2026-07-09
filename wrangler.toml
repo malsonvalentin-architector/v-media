@@ -1,0 +1,7 @@
+name = "viled-hub"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "dist"
+
+# Functions under /functions/api/ai/* are auto-wired.
+# Secrets to set after first deploy:
+#   wrangler pages secret put ANTHROPIC_API_KEY --project-name viled-hub

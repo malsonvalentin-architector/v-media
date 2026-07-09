@@ -1,0 +1,43 @@
+{
+  "name": "Viled Hub",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "forwardPorts": [3000, 8788],
+  "portsAttributes": {
+    "3000": {
+      "label": "Viled Hub — demo",
+      "onAutoForward": "notify"
+    },
+    "8788": {
+      "label": "Viled Hub — real AI",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "postCreateCommand": "npm install && chmod +x go.sh",
+  "postAttachCommand": {
+    "server": "./go.sh"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "bradlc.vscode-tailwindcss",
+        "anthropic.claude-code"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+      }
+    }
+  },
+  "remoteEnv": {
+    "NODE_ENV": "development"
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "4gb"
+  }
+}
